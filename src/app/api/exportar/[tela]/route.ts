@@ -20,8 +20,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ tela: st
   const { tela } = await params;
   if (!TELAS.includes(tela as Tela)) return new Response('Tela desconhecida.', { status: 404 });
 
-  const mes = new URL(req.url).searchParams.get('mes');
-  const planilha = await montarPlanilha(tela as Tela, mes);
+  const busca = new URL(req.url).searchParams;
+  const planilha = await montarPlanilha(tela as Tela, busca.get('mes'), busca.get('setor'));
 
   const wb = new ExcelJS.Workbook();
   wb.creator = 'DP AGF Saul';

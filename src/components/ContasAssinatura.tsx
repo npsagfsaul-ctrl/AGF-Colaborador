@@ -6,6 +6,7 @@ import { apagarConta, pagouConta, salvarConta } from '@/actions/assinaturas';
 import { dataBR, diasEntre } from '@/lib/datas';
 import { dinheiroParaCampo, formatarDinheiro } from '@/lib/dinheiro';
 import type { Resultado } from '@/lib/acao';
+import { copiarTexto } from '@/lib/copiar';
 import Olho from './Olho';
 
 export interface Conta {
@@ -84,21 +85,7 @@ export default function ContasAssinatura({
   }
 
   async function copiar(chave: string, textoCopiar: string) {
-    let ok = false;
-    try {
-      await navigator.clipboard.writeText(textoCopiar);
-      ok = true;
-    } catch {
-      // Navegador sem permissão de área de transferência: o jeito antigo.
-      const t = document.createElement('textarea');
-      t.value = textoCopiar;
-      t.style.position = 'fixed';
-      t.style.opacity = '0';
-      document.body.appendChild(t);
-      t.select();
-      ok = document.execCommand('copy');
-      t.remove();
-    }
+    const ok = await copiarTexto(textoCopiar);
     if (!ok) return setErro('Não consegui copiar. Tente de novo.');
     setErro(null);
     setCopiado(chave);

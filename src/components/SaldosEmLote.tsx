@@ -5,7 +5,9 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { salvarSaldosEmLote } from '@/actions/horas';
 import { formatarHoras, parseHoras } from '@/lib/horas';
-import { hojeISO } from '@/lib/datas';
+import { dataBR, hojeISO } from '@/lib/datas';
+import { copiarTexto } from '@/lib/copiar';
+import BaixarExcel from './BaixarExcel';
 
 export interface LinhaColaborador {
   id: string;
@@ -43,6 +45,17 @@ export default function SaldosEmLote({ grupos }: { grupos: GrupoSetor[] }) {
   const visiveis = grupos
     .map((g) => ({ ...g, colaboradores: g.colaboradores.filter((c) => !setor || c.setor === setor) }))
     .filter((g) => g.colaboradores.length > 0);
+  const [copiado, setCopiado] = useState(false);
+
+  /** A lista do setor para colar no grupo do time, com o saldo de hoje. */
+  async function copiarLista() {
+    const linhas = visiveis.flatMap((g) => g.colaboradores).map((c) => `${c.nome}: ${formatarHoras(c.saldoMinutos, true)}`);
+    const texto = [`*Banco de horas – ${setor}*`, `Atualizado em ${dataBR(hojeISO())}`, '', ...linhas].join('\n');
+    if (!(await copiarTexto(texto))) return setErro('Não consegui copiar. Tente de novo.');
+    setErro(null);
+    setCopiado(true);
+    setTimeout(() => setCopiado(false), 2000);
+  }
 
   const preenchidos = Object.entries(valores).filter(([, v]) => v.trim() !== '');
   const invalidos = preenchidos.filter(([, v]) => parseHoras(v) === null).length;
@@ -98,6 +111,22 @@ export default function SaldosEmLote({ grupos }: { grupos: GrupoSetor[] }) {
         >
           {salvando ? 'Salvando…' : `Salvar ${preenchidos.length || ''}`.trim()}
         </button>
+
+        {/* Mandar ao time só depois de salvar: senão vai o saldo antigo. */}
+        {setor && (
+          preenchidos.length > 0 ? (
+            <span className="text-muted" style={{ fontSize: '0.8125rem', alignSelf: 'center' }}>
+              Salve para copiar a lista do setor
+            </span>
+          ) : (
+            <div style={{ display: 'flex', gap: 8, alignSelf: 'center' }}>
+              <button type="button" className="btn btn-outline btn-sm" onClick={copiarLista}>
+                {copiado ? 'Lista copiada' : 'Copiar lista'}
+              </button>
+              <BaixarExcel tela="horas" setor={setor} rotulo="Excel do setor" />
+            </div>
+          )
+        )}
 
         {invalidos > 0 && (
           <span style={{ color: 'var(--danger)', fontSize: '0.8125rem' }}>

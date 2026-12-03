@@ -16,6 +16,7 @@ import { NOMES_MES, ocorrenciasNoMes, rotuloFrequencia } from './agenda';
 import { feriadosDoAno } from './feriados';
 import { itensDaAgenda } from './agendaDados';
 import { faturaDoMes } from './planoDados';
+import { porNome } from './ordem';
 
 /**
  * O conteúdo de cada planilha, sem nada de Excel: abas, colunas e linhas.
@@ -120,6 +121,27 @@ async function horas(): Promise<Aba[]> {
       ),
     },
   ];
+}
+
+/**
+ * Banco de horas de um setor só, para mandar ao time: nome e saldo de hoje,
+ * quem deve em vermelho claro.
+ */
+async function horasDoSetor(setor: string, hoje: string): Promise<Aba[]> {
+  const lista = (await prisma.colaborador.findMany({
+    where: { ativo: true, foraDosProcessos: false, controlaHoras: true },
+    include: { lancamentos: { select: { minutos: true, data: true } } },
+  }))
+    .filter((c) => (c.setor?.trim() || '') === setor)
+    .sort(porNome);
+  const saldos = lista.map((c) => saldoDe(c.saldoInicialMinutos, c.lancamentos, c.saldoInicialEm));
+  return [{
+    nome: setor,
+    titulo: `Banco de horas — ${setor} — ${dataBR(hoje)}`,
+    colunas: [T('Nome', 34), T('Saldo', 12), T('Situação', 14)],
+    linhas: lista.map((c, i) => [c.nome, formatarHoras(saldos[i], true), saldos[i] < 0 ? 'Devendo' : saldos[i] > 0 ? 'A receber' : 'Zerado']),
+    cores: saldos.map((s) => (s < 0 ? 'FFFEE2E2' : null)),
+  }];
 }
 
 function horario(ps: Periodo[]) {
@@ -527,7 +549,7 @@ export const TELAS = ['agenda', 'colaboradores', 'horas', 'horarios', 'aniversar
 export type Tela = (typeof TELAS)[number];
 
 /** Monta a planilha da tela. `mes` só vale para as telas que são por mês. */
-export async function montarPlanilha(tela: Tela, mesPedido: string | null): Promise<Planilha> {
+export async function montarPlanilha(tela: Tela, mesPedido: string | null, setor?: string | null): Promise<Planilha> {
   const hoje = hojeISO();
   const mes = competenciaValida(mesPedido) ? mesPedido : mesDe(hoje);
   const sufixoMes = ` - ${nomeCompetencia(mes)}`;
@@ -536,7 +558,10 @@ export async function montarPlanilha(tela: Tela, mesPedido: string | null): Prom
   switch (tela) {
     case 'agenda': return { arquivo: `Calendário DP${sufixoMes}`, abas: await agenda(mes) };
     case 'colaboradores': return { arquivo: `Colaboradores - ${dia}`, abas: await colaboradores() };
-    case 'horas': return { arquivo: `Banco de horas - ${dia}`, abas: await horas() };
+    case 'horas':
+      return setor?.trim()
+        ? { arquivo: `Banco de horas - ${setor.trim()} - ${dia}`, abas: await horasDoSetor(setor.trim(), hoje) }
+        : { arquivo: `Banco de horas - ${dia}`, abas: await horas() };
     case 'horarios': return { arquivo: `Horários - ${dia}`, abas: await horarios() };
     case 'aniversarios': return { arquivo: 'Aniversariantes', abas: await aniversarios() };
     case 'salarios': return { arquivo: `Salários - ${dia}`, abas: await salarios() };
