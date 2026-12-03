@@ -25,6 +25,7 @@ export default async function HorasPage() {
       colaboradores: lista.map((c) => ({
         id: c.id,
         nome: c.nome,
+        setor: c.setor?.trim() || '',
         saldoMinutos: saldoDe(c.saldoInicialMinutos, c.lancamentos, c.saldoInicialEm),
       })),
     }));

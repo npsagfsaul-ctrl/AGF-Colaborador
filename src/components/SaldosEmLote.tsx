@@ -10,6 +10,7 @@ import { hojeISO } from '@/lib/datas';
 export interface LinhaColaborador {
   id: string;
   nome: string;
+  setor: string;
   saldoMinutos: number;
 }
 
@@ -34,7 +35,14 @@ export default function SaldosEmLote({ grupos }: { grupos: GrupoSetor[] }) {
   const [salvando, setSalvando] = useState(false);
   const [salvos, setSalvos] = useState<number | null>(null);
 
+  const [setor, setSetor] = useState('');
+
   const todos = grupos.flatMap((g) => g.colaboradores);
+  const setores = [...new Set(todos.map((c) => c.setor).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  // O filtro só esconde linhas: o que já foi digitado em outro setor continua e é salvo junto.
+  const visiveis = grupos
+    .map((g) => ({ ...g, colaboradores: g.colaboradores.filter((c) => !setor || c.setor === setor) }))
+    .filter((g) => g.colaboradores.length > 0);
 
   const preenchidos = Object.entries(valores).filter(([, v]) => v.trim() !== '');
   const invalidos = preenchidos.filter(([, v]) => parseHoras(v) === null).length;
@@ -69,6 +77,18 @@ export default function SaldosEmLote({ grupos }: { grupos: GrupoSetor[] }) {
             onChange={(e) => setData(e.target.value)}
           />
         </div>
+
+        {setores.length > 0 && (
+          <div className="form-group" style={{ marginBottom: 0, flex: '0 1 200px' }}>
+            <label className="form-label" htmlFor="filtroSetor">Setor</label>
+            <select id="filtroSetor" className="form-input" value={setor} onChange={(e) => setSetor(e.target.value)}>
+              <option value="">Todos</option>
+              {setores.map((s) => (
+                <option key={s} value={s}>{s}</option>
+              ))}
+            </select>
+          </div>
+        )}
 
         <button
           type="button"
@@ -105,9 +125,9 @@ export default function SaldosEmLote({ grupos }: { grupos: GrupoSetor[] }) {
               </tr>
             </thead>
             <tbody>
-              {grupos.map((g) => (
+              {visiveis.map((g) => (
                 <Fragment key={g.setor || 'sem-setor'}>
-                  {grupos.length > 1 && <tr>
+                  {visiveis.length > 1 && <tr>
                     <td
                       colSpan={4}
                       style={{
