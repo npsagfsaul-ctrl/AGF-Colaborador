@@ -17,6 +17,7 @@ export async function tokenDaSenha(senha: string): Promise<string> {
 
 /** O token esperado agora, ou null se a senha ainda não foi configurada. */
 export async function tokenEsperado(): Promise<string | null> {
-  const senha = process.env.SENHA_DP;
+  // Sem os espaços das pontas: um espaço colado junto na Vercel não pode trancar o site.
+  const senha = process.env.SENHA_DP?.trim();
   return senha ? tokenDaSenha(senha) : null;
 }

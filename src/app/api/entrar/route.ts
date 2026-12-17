@@ -11,7 +11,8 @@ export const dynamic = 'force-dynamic';
  * escrito na tela.
  */
 export async function POST(req: Request) {
-  const senhaCerta = process.env.SENHA_DP;
+  // Espaço sobrando nas pontas (na Vercel ou no que foi digitado) não conta.
+  const senhaCerta = process.env.SENHA_DP?.trim();
   if (!senhaCerta) {
     return NextResponse.json(
       { erro: 'A senha do site ainda não foi configurada. Na Vercel, crie a variável SENHA_DP.' },
@@ -19,7 +20,8 @@ export async function POST(req: Request) {
     );
   }
 
-  const { senha } = (await req.json().catch(() => ({}))) as { senha?: string };
+  const corpo = (await req.json().catch(() => ({}))) as { senha?: unknown };
+  const senha = typeof corpo.senha === 'string' ? corpo.senha.trim() : '';
 
   if (!senha || senha !== senhaCerta) {
     // Um respiro antes de responder: tentar senha atrás de senha fica lento.
