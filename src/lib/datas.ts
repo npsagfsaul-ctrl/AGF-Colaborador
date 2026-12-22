@@ -119,6 +119,13 @@ export interface PeriodoFerias {
   diasRestantes: number;
 }
 
+/**
+ * Desde quando as férias são registradas no site. Período cujo prazo acabou
+ * antes disso foi resolvido no controle antigo: sem isto, quem tem 20 anos de
+ * casa aparecia com férias "vencidas" desde 2008.
+ */
+export const FERIAS_CONTROLADAS_DESDE = '2026-11-24';
+
 export interface SituacaoFerias {
   periodos: PeriodoFerias[];
   /** O período completo mais antigo que ainda tem dias a tirar. */
@@ -169,11 +176,21 @@ export function situacaoFerias(
     if (n > 80) break; // proteção contra data absurda
   }
 
+  // Períodos de antes do controle contam como tirados. Férias que começaram
+  // até o prazo do último deles eram desses períodos e não abatem dos novos.
+  const antigos = periodos.filter((p) => p.limite < FERIAS_CONTROLADAS_DESDE);
+  const corte = antigos.length > 0 ? antigos[antigos.length - 1].limite : '';
+  for (const p of antigos) {
+    p.diasTirados = 30;
+    p.diasRestantes = 0;
+  }
+
   let tirados = ferias
-    .filter((f) => valida(f.inicio) && valida(f.fim) && f.fim >= f.inicio)
+    .filter((f) => valida(f.inicio) && valida(f.fim) && f.fim >= f.inicio && f.inicio > corte)
     .reduce((soma, f) => soma + diasEntre(f.inicio, f.fim) + 1, 0);
 
   for (const p of periodos) {
+    if (p.limite < FERIAS_CONTROLADAS_DESDE) continue;
     const usa = Math.min(30, tirados);
     p.diasTirados = usa;
     p.diasRestantes = 30 - usa;

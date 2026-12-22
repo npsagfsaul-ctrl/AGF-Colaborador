@@ -1333,12 +1333,12 @@ fieldset.card {
 .dp-lista li:first-child { border-top: none; }
 .dp-lista a { color: inherit; text-decoration: none; font-weight: 600; }
 .dp-lista a:hover { text-decoration: underline; }
-.dp-paineis {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 16px;
-  align-items: start;
-}
+/* Colunas que se empilham (como um mural): cartão curto não deixa buraco
+   embaixo dele esperando o vizinho comprido acabar. */
+.dp-paineis { columns: 300px; column-gap: 16px; }
+.dp-paineis > * { break-inside: avoid; margin-bottom: 16px; }
+/* Data e valor à direita numa linha só; quem quebra é o nome. */
+.dp-paineis .dp-lista li > span:last-child { white-space: nowrap; text-align: right; }
 .dp-num { font-family: monospace; font-weight: 700; white-space: nowrap; }
 .dp-grupo-linha td {
   background: var(--surface-2);
